@@ -15,6 +15,7 @@
       --text: #ffffff;
       --muted: #9a9aa8;
       --ok: #38d399;
+      --warn: #ffb84d;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
@@ -26,30 +27,35 @@
       flex-direction: column;
     }
     header {
-      padding: 14px 18px 8px;
+      padding: 14px 16px 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .logo {
       font-weight: 800;
-      font-size: 18px;
+      font-size: 17px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .top-btns { display: flex; gap: 8px; }
+    .top-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .btn-ghost {
       background: rgba(255,255,255,0.08);
       border: none;
       color: var(--text);
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 11px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+    }
+    .btn-admin {
+      background: rgba(255, 184, 77, 0.16);
+      border: 1px solid rgba(255, 184, 77, 0.45);
+      color: var(--warn);
     }
     .filters {
       display: flex;
@@ -149,11 +155,11 @@
       position: fixed;
       inset: 0;
       background: var(--bg);
-      padding: 22px;
+      padding: 20px;
       overflow-y: auto;
       display: none;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
       z-index: 20;
     }
     .screen.active { display: flex; }
@@ -165,7 +171,7 @@
     }
     input, textarea, select {
       width: 100%;
-      padding: 13px;
+      padding: 12px;
       border-radius: 14px;
       border: 1px solid rgba(255,255,255,0.1);
       background: var(--card);
@@ -174,7 +180,7 @@
     }
     .preview-box {
       width: 100%;
-      height: 185px;
+      height: 170px;
       border-radius: 16px;
       background: var(--card);
       overflow: hidden;
@@ -194,13 +200,12 @@
       font-weight: 700;
       font-size: 16px;
       cursor: pointer;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .empty { text-align: center; color: var(--muted); padding: 40px; }
 
-    /* Вкладка лайков */
-    .section-title { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 6px; }
-    .like-item {
+    .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 6px; }
+    .like-item, .admin-card {
       background: var(--card);
       border: 1px solid rgba(255,255,255,0.07);
       border-radius: 16px;
@@ -219,12 +224,34 @@
       background: rgba(255,255,255,0.08);
       color: var(--muted);
     }
-    .like-tag.mutual {
-      background: rgba(56, 211, 153, 0.16);
-      color: var(--ok);
-    }
+    .like-tag.mutual { background: rgba(56, 211, 153, 0.16); color: var(--ok); }
     .like-msg { font-size: 14px; color: #e5e5ec; }
     .like-meta { font-size: 12px; color: var(--muted); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--accent-2); }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .admin-row-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-danger {
+      background: rgba(255, 91, 91, 0.16);
+      border: 1px solid rgba(255, 91, 91, 0.4);
+      color: #ff7b7b;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -232,6 +259,7 @@
   <header>
     <div class="logo">🔥 Знакомства 10 общага</div>
     <div class="top-btns">
+      <button class="btn-ghost btn-admin" id="adminBtn" style="display:none" onclick="openAdmin()">👑 Админка</button>
       <button class="btn-ghost" onclick="openLikes()">💌 Лайки</button>
       <button class="btn-ghost" onclick="openProfile()">Анкета</button>
     </div>
@@ -260,29 +288,35 @@
       <h2>Анкета — 10 общага</h2>
       <button class="btn-ghost" onclick="closeScreen('profileScreen')">Закрыть</button>
     </div>
+    <div id="adminTargetBox" style="display:none">
+      <input id="fTargetTgId" placeholder="ID пользователя (оставь пустым для своей анкеты)" />
+    </div>
     <input id="fName" placeholder="Имя" />
-    <input id="fAge" type="number" placeholder="Возраст" />
-    <input id="fCity" placeholder="Город / комната или блок (по желанию)" />
-    <select id="fFaculty">
-      <option value="ФСК">ФСК</option>
-      <option value="РАФ">РАФ</option>
-      <option value="БИОФАК">БИОФАК</option>
-    </select>
-    <select id="fGender">
-      <option value="m">Я парень</option>
-      <option value="f">Я девушка</option>
-    </select>
-    <select id="fTarget">
-      <option value="f">Ищу девушек</option>
-      <option value="m">Ищу парней</option>
-      <option value="all">Ищу всех</option>
-    </select>
+    <input id="fAge" type="text" placeholder="Возраст" />
+    <input id="fCity" placeholder="Город / комната или блок" />
+    <input id="fFaculty" list="facultyOptions" placeholder="Факультет (ФСК, РАФ, БИОФАК)" />
+    <datalist id="facultyOptions">
+      <option value="ФСК"></option>
+      <option value="РАФ"></option>
+      <option value="БИОФАК"></option>
+    </datalist>
+    <input id="fGender" list="genderOptions" placeholder="Пол (m / f или любой текст)" />
+    <datalist id="genderOptions">
+      <option value="m"></option>
+      <option value="f"></option>
+    </datalist>
+    <input id="fTarget" list="targetOptions" placeholder="Кого ищет (f / m / all или любой текст)" />
+    <datalist id="targetOptions">
+      <option value="f"></option>
+      <option value="m"></option>
+      <option value="all"></option>
+    </datalist>
 
     <input id="fPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadPhoto(this)" />
     <div class="preview-box" id="photoPreview">Выбери фото с устройства</div>
-    <input id="fPhotoUrl" type="hidden" />
+    <input id="fPhotoUrl" placeholder="URL фото (для админа можно любой текст или пусто)" />
 
-    <textarea id="fBio" rows="3" placeholder="О себе: курс, комната, музыка, чем заняться вечером..."></textarea>
+    <textarea id="fBio" rows="3" placeholder="О себе..."></textarea>
     <button class="primary-btn" onclick="saveProfile()">Сохранить анкету</button>
   </div>
 
@@ -293,6 +327,17 @@
       <button class="btn-ghost" onclick="closeScreen('likesScreen')">Закрыть</button>
     </div>
     <div id="likesContent"><div class="empty">Загрузка...</div></div>
+  </div>
+
+  <!-- Экран админки -->
+  <div class="screen" id="adminScreen">
+    <div class="screen-head">
+      <h2>👑 Админка (@roshenka_tg)</h2>
+      <button class="btn-ghost" onclick="closeScreen('adminScreen')">Закрыть</button>
+    </div>
+    <div id="adminStats"></div>
+    <div class="section-title">Все анкеты в базе</div>
+    <div id="adminUsers"><div class="empty">Загрузка...</div></div>
   </div>
 
   <!-- Экран сообщения с лайком -->
@@ -312,6 +357,7 @@
 
     let cards = [];
     let currentFaculty = "";
+    let isAdminUser = false;
 
     function closeScreen(id) {
       document.getElementById(id).classList.remove("active");
@@ -327,7 +373,25 @@
       };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(path, opts);
-      return res.json();
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Ошибка запроса");
+      }
+      return data;
+    }
+
+    async function initSession() {
+      try {
+        const meData = await api("/api/me");
+        isAdminUser = Boolean(meData.is_admin);
+        if (isAdminUser) {
+          document.getElementById("adminBtn").style.display = "inline-block";
+          document.getElementById("adminTargetBox").style.display = "block";
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      loadFeed();
     }
 
     async function uploadPhoto(input) {
@@ -381,7 +445,7 @@
           <img src="${c.photo_url || 'https://placehold.co/600x800/1b1b22/ffffff?text=No+Photo'}" />
           <div class="card-overlay">
             <div class="badge">${c.faculty || '10 общага'}</div>
-            <div class="card-title">${c.name}, ${c.age}</div>
+            <div class="card-title">${c.name || 'Без имени'}${c.age ? `, ${c.age}` : ''}</div>
             <div class="card-city">${c.city || ''}</div>
             <div class="card-bio">${c.bio || ''}</div>
           </div>
@@ -429,26 +493,52 @@
       }
     }
 
-    function openProfile() { document.getElementById("profileScreen").classList.add("active"); }
+    function openProfile(prefill = null) {
+      if (prefill) {
+        document.getElementById("fTargetTgId").value = prefill.tg_id || "";
+        document.getElementById("fName").value = prefill.name || "";
+        document.getElementById("fAge").value = prefill.age || "";
+        document.getElementById("fCity").value = prefill.city || "";
+        document.getElementById("fFaculty").value = prefill.faculty || "";
+        document.getElementById("fGender").value = prefill.gender || "";
+        document.getElementById("fTarget").value = prefill.target_gender || "";
+        document.getElementById("fPhotoUrl").value = prefill.photo_url || "";
+        document.getElementById("fBio").value = prefill.bio || "";
+        document.getElementById("photoPreview").innerHTML = prefill.photo_url
+          ? `<img src="${prefill.photo_url}" alt="Превью" />`
+          : "Фото не задано";
+      }
+      document.getElementById("profileScreen").classList.add("active");
+    }
 
     async function saveProfile() {
       const photoUrl = document.getElementById("fPhotoUrl").value;
-      if (!photoUrl) {
+      if (!isAdminUser && !photoUrl) {
         tg.showAlert("Сначала загрузи фото");
         return;
       }
-      await api("/api/profile", "POST", {
-        name: document.getElementById("fName").value.trim(),
-        age: parseInt(document.getElementById("fAge").value || "18"),
-        city: document.getElementById("fCity").value.trim(),
+      const rawTargetId = document.getElementById("fTargetTgId").value.trim();
+      const payload = {
+        name: document.getElementById("fName").value,
+        age: document.getElementById("fAge").value,
+        city: document.getElementById("fCity").value,
         faculty: document.getElementById("fFaculty").value,
         gender: document.getElementById("fGender").value,
         target_gender: document.getElementById("fTarget").value,
         photo_url: photoUrl,
-        bio: document.getElementById("fBio").value.trim()
-      });
-      closeScreen("profileScreen");
-      loadFeed();
+        bio: document.getElementById("fBio").value
+      };
+      if (isAdminUser && rawTargetId) {
+        payload.target_tg_id = parseInt(rawTargetId, 10);
+      }
+
+      try {
+        await api("/api/profile", "POST", payload);
+        closeScreen("profileScreen");
+        loadFeed();
+      } catch (err) {
+        tg.showAlert(err.message);
+      }
     }
 
     async function openLikes() {
@@ -489,6 +579,71 @@
       `;
     }
 
+    async function openAdmin() {
+      document.getElementById("adminScreen").classList.add("active");
+      document.getElementById("adminStats").innerHTML = `<div class="empty">Загрузка статистики...</div>`;
+      document.getElementById("adminUsers").innerHTML = `<div class="empty">Загрузка анкет...</div>`;
+
+      try {
+        const data = await api("/api/admin/overview");
+        const s = data.stats;
+        const facText = Object.entries(s.by_faculty || {})
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(" • ") || "нет данных";
+
+        document.getElementById("adminStats").innerHTML = `
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-num">${s.total_users}</div><div class="stat-label">Всего анкет</div></div>
+            <div class="stat-box"><div class="stat-num">${s.total_likes}</div><div class="stat-label">Всего лайков</div></div>
+            <div class="stat-box"><div class="stat-num">${s.total_mutuals}</div><div class="stat-label">Взаимных мэтчей</div></div>
+            <div class="stat-box"><div class="stat-num">${s.total_swipes}</div><div class="stat-label">Всего свайпов (писем: ${s.messages_count})</div></div>
+          </div>
+          <div class="like-meta" style="margin-top:8px">По факультетам: ${facText}</div>
+        `;
+
+        if (!data.users.length) {
+          document.getElementById("adminUsers").innerHTML = `<div class="empty">Анкет пока нет</div>`;
+          return;
+        }
+
+        document.getElementById("adminUsers").innerHTML = data.users.map(u => {
+          const encoded = encodeURIComponent(JSON.stringify(u));
+          return `
+            <div class="admin-card">
+              <div class="like-top">
+                <span class="like-user">${u.name || "Без имени"} ${u.age ? `(${u.age})` : ""} — @${u.username || "no_user"}</span>
+                <span class="like-tag">${u.faculty || "без фак."}</span>
+              </div>
+              <div class="like-meta">ID: ${u.tg_id} • Пол: ${u.gender || "-"} → Ищет: ${u.target_gender || "-"} • Город: ${u.city || "-"}</div>
+              ${u.bio ? `<div class="like-msg">${u.bio}</div>` : ""}
+              <div class="like-meta">Фото: ${u.photo_url || "нет"}</div>
+              <div class="admin-row-actions">
+                <button class="btn-ghost" onclick="editAdminUser('${encoded}')">✏️ Править анкету</button>
+                <button class="btn-danger" onclick="deleteAdminUser(${u.tg_id})">🗑 Удалить</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        tg.showAlert(err.message);
+      }
+    }
+
+    function editAdminUser(encodedUser) {
+      const userObj = JSON.parse(decodeURIComponent(encodedUser));
+      closeScreen("adminScreen");
+      openProfile(userObj);
+    }
+
+    async function deleteAdminUser(targetTgId) {
+      try {
+        await api(`/api/admin/users/${targetTgId}`, "DELETE");
+        openAdmin();
+      } catch (err) {
+        tg.showAlert(err.message);
+      }
+    }
+
     function openMessageModal() { if (cards.length) document.getElementById("msgScreen").classList.add("active"); }
 
     function sendLikeWithMessage() {
@@ -498,7 +653,7 @@
       swipe("like", msg);
     }
 
-    loadFeed();
+    initSession();
   </script>
 </body>
 </html>
