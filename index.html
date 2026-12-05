@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Знакомства</title>
+  <title>Знакомства 10 общага</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg: #0f0f13;
       --card: #1b1b22;
+      --card-2: #23232d;
       --accent: #ff3b6b;
       --accent-2: #ff7b54;
       --text: #ffffff;
       --muted: #9a9aa8;
+      --ok: #38d399;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
@@ -24,28 +26,53 @@
       flex-direction: column;
     }
     header {
-      padding: 14px 20px;
+      padding: 14px 18px 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-weight: 700;
-      font-size: 20px;
+      gap: 10px;
     }
     .logo {
+      font-weight: 800;
+      font-size: 18px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
+    .top-btns { display: flex; gap: 8px; }
     .btn-ghost {
       background: rgba(255,255,255,0.08);
       border: none;
       color: var(--text);
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 12px;
       font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
-    /* Карточка анкеты */
+    .filters {
+      display: flex;
+      gap: 8px;
+      padding: 0 18px 10px;
+      overflow-x: auto;
+    }
+    .chip {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+    }
     .deck {
       flex: 1;
       position: relative;
@@ -58,7 +85,7 @@
       position: absolute;
       width: 100%;
       height: 100%;
-      max-height: 540px;
+      max-height: 520px;
       border-radius: 26px;
       overflow: hidden;
       background: var(--card);
@@ -81,13 +108,24 @@
       justify-content: flex-end;
       padding: 24px;
     }
+    .badge {
+      display: inline-block;
+      width: fit-content;
+      background: rgba(255, 59, 107, 0.22);
+      border: 1px solid rgba(255, 59, 107, 0.5);
+      color: #ff9ab2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
     .card-title { font-size: 28px; font-weight: 800; }
     .card-city { color: var(--muted); font-size: 14px; margin-top: 2px; }
     .card-bio { margin-top: 10px; font-size: 15px; line-height: 1.4; color: #e5e5ec; }
 
-    /* Кнопки действий */
     .actions {
-      padding: 18px 24px 28px;
+      padding: 16px 24px 26px;
       display: flex;
       justify-content: center;
       gap: 20px;
@@ -102,35 +140,51 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.15s ease;
     }
-    .circle-btn:active { transform: scale(0.9); }
-    .btn-no { background: #23232c; color: #ff5b5b; }
-    .btn-msg { background: #23232c; color: #5bc0ff; width: 54px; height: 54px; align-self: center; font-size: 22px; }
+    .btn-no { background: var(--card-2); color: #ff5b5b; }
+    .btn-msg { background: var(--card-2); color: #5bc0ff; width: 54px; height: 54px; align-self: center; font-size: 22px; }
     .btn-yes { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 8px 24px rgba(255,59,107,0.4); }
 
-    /* Форма анкеты и модалки */
     .screen {
       position: fixed;
       inset: 0;
       background: var(--bg);
-      padding: 24px;
+      padding: 22px;
       overflow-y: auto;
       display: none;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       z-index: 20;
     }
     .screen.active { display: flex; }
+    .screen-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
     input, textarea, select {
       width: 100%;
-      padding: 14px;
+      padding: 13px;
       border-radius: 14px;
       border: 1px solid rgba(255,255,255,0.1);
       background: var(--card);
       color: var(--text);
       font-size: 15px;
     }
+    .preview-box {
+      width: 100%;
+      height: 185px;
+      border-radius: 16px;
+      background: var(--card);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      border: 1px dashed rgba(255,255,255,0.18);
+    }
+    .preview-box img { width: 100%; height: 100%; object-fit: cover; }
     .primary-btn {
       padding: 15px;
       border-radius: 16px;
@@ -140,34 +194,80 @@
       font-weight: 700;
       font-size: 16px;
       cursor: pointer;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     .empty { text-align: center; color: var(--muted); padding: 40px; }
+
+    /* Вкладка лайков */
+    .section-title { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 6px; }
+    .like-item {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .like-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .like-user { font-weight: 700; font-size: 15px; }
+    .like-tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+    .like-tag.mutual {
+      background: rgba(56, 211, 153, 0.16);
+      color: var(--ok);
+    }
+    .like-msg { font-size: 14px; color: #e5e5ec; }
+    .like-meta { font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
 
   <header>
-    <div class="logo">🔥 Spark</div>
-    <button class="btn-ghost" onclick="openProfile()">Моя анкета</button>
+    <div class="logo">🔥 Знакомства 10 общага</div>
+    <div class="top-btns">
+      <button class="btn-ghost" onclick="openLikes()">💌 Лайки</button>
+      <button class="btn-ghost" onclick="openProfile()">Анкета</button>
+    </div>
   </header>
+
+  <div class="filters" id="filters">
+    <button class="chip active" data-f="" onclick="setFacultyFilter('', this)">Все</button>
+    <button class="chip" data-f="ФСК" onclick="setFacultyFilter('ФСК', this)">ФСК</button>
+    <button class="chip" data-f="РАФ" onclick="setFacultyFilter('РАФ', this)">РАФ</button>
+    <button class="chip" data-f="БИОФАК" onclick="setFacultyFilter('БИОФАК', this)">БИОФАК</button>
+  </div>
 
   <div class="deck" id="deck">
     <div class="empty">Загрузка анкет...</div>
   </div>
 
-  <div class="actions" id="actions">
+  <div class="actions">
     <button class="circle-btn btn-no" onclick="swipe('dislike')">✕</button>
     <button class="circle-btn btn-msg" onclick="openMessageModal()">💌</button>
     <button class="circle-btn btn-yes" onclick="swipe('like')">♥</button>
   </div>
 
-  <!-- Экран заполнения анкеты -->
+  <!-- Экран анкеты -->
   <div class="screen" id="profileScreen">
-    <h2>Твоя анкета</h2>
+    <div class="screen-head">
+      <h2>Анкета — 10 общага</h2>
+      <button class="btn-ghost" onclick="closeScreen('profileScreen')">Закрыть</button>
+    </div>
     <input id="fName" placeholder="Имя" />
     <input id="fAge" type="number" placeholder="Возраст" />
-    <input id="fCity" placeholder="Город (например: Минск)" />
+    <input id="fCity" placeholder="Город / комната или блок (по желанию)" />
+    <select id="fFaculty">
+      <option value="ФСК">ФСК</option>
+      <option value="РАФ">РАФ</option>
+      <option value="БИОФАК">БИОФАК</option>
+    </select>
     <select id="fGender">
       <option value="m">Я парень</option>
       <option value="f">Я девушка</option>
@@ -177,17 +277,32 @@
       <option value="m">Ищу парней</option>
       <option value="all">Ищу всех</option>
     </select>
-    <input id="fPhoto" placeholder="Ссылка на фото (URL)" />
-    <textarea id="fBio" rows="3" placeholder="О себе: увлечения, музыка, кого ищешь..."></textarea>
-    <button class="primary-btn" onclick="saveProfile()">Сохранить и смотреть анкеты</button>
+
+    <input id="fPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadPhoto(this)" />
+    <div class="preview-box" id="photoPreview">Выбери фото с устройства</div>
+    <input id="fPhotoUrl" type="hidden" />
+
+    <textarea id="fBio" rows="3" placeholder="О себе: курс, комната, музыка, чем заняться вечером..."></textarea>
+    <button class="primary-btn" onclick="saveProfile()">Сохранить анкету</button>
   </div>
 
-  <!-- Экран отправки письма с лайком -->
+  <!-- Экран лайков -->
+  <div class="screen" id="likesScreen">
+    <div class="screen-head">
+      <h2>История лайков</h2>
+      <button class="btn-ghost" onclick="closeScreen('likesScreen')">Закрыть</button>
+    </div>
+    <div id="likesContent"><div class="empty">Загрузка...</div></div>
+  </div>
+
+  <!-- Экран сообщения с лайком -->
   <div class="screen" id="msgScreen">
-    <h2>Написать сообщение с лайком</h2>
-    <textarea id="likeMsg" rows="4" placeholder="Привет! Крутой вкус в музыке..."></textarea>
+    <div class="screen-head">
+      <h2>Лайк с сообщением</h2>
+      <button class="btn-ghost" onclick="closeScreen('msgScreen')">Закрыть</button>
+    </div>
+    <textarea id="likeMsg" rows="4" placeholder="Привет! Зайдёшь на чай или погулять?"></textarea>
     <button class="primary-btn" onclick="sendLikeWithMessage()">Отправить лайк 💌</button>
-    <button class="btn-ghost" onclick="closeMessageModal()">Отмена</button>
   </div>
 
   <script>
@@ -196,6 +311,11 @@
     tg.expand();
 
     let cards = [];
+    let currentFaculty = "";
+
+    function closeScreen(id) {
+      document.getElementById(id).classList.remove("active");
+    }
 
     async function api(path, method = "GET", body = null) {
       const opts = {
@@ -210,8 +330,37 @@
       return res.json();
     }
 
+    async function uploadPhoto(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/upload-photo", {
+        method: "POST",
+        headers: { "X-Init-Data": tg.initData },
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        tg.showAlert(data.detail || "Ошибка загрузки фото");
+        return;
+      }
+      document.getElementById("fPhotoUrl").value = data.photo_url;
+      document.getElementById("photoPreview").innerHTML = `<img src="${data.photo_url}" alt="Превью" />`;
+    }
+
+    function setFacultyFilter(faculty, el) {
+      currentFaculty = faculty;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      loadFeed();
+    }
+
     async function loadFeed() {
-      const data = await api("/api/feed");
+      const q = currentFaculty ? `?faculty=${encodeURIComponent(currentFaculty)}` : "";
+      const data = await api(`/api/feed${q}`);
       if (data.need_profile) {
         openProfile();
         return;
@@ -223,7 +372,7 @@
     function renderCard() {
       const deck = document.getElementById("deck");
       if (!cards.length) {
-        deck.innerHTML = `<div class="empty">Анкеты в твоём городе пока закончились 👀<br><br>Загляни чуть позже!</div>`;
+        deck.innerHTML = `<div class="empty">Анкет по выбранному фильтру пока нет 👀</div>`;
         return;
       }
       const c = cards[0];
@@ -231,8 +380,9 @@
         <div class="card" id="activeCard">
           <img src="${c.photo_url || 'https://placehold.co/600x800/1b1b22/ffffff?text=No+Photo'}" />
           <div class="card-overlay">
+            <div class="badge">${c.faculty || '10 общага'}</div>
             <div class="card-title">${c.name}, ${c.age}</div>
-            <div class="card-city">📍 ${c.city}</div>
+            <div class="card-city">${c.city || ''}</div>
             <div class="card-bio">${c.bio || ''}</div>
           </div>
         </div>
@@ -275,31 +425,76 @@
       const res = await api("/api/swipe", "POST", { to_id: target.tg_id, action, message });
       if (res.match) {
         tg.HapticFeedback.notificationOccurred("success");
-        tg.showAlert(`💘 Взаимная симпатия с ${target.name}! Бот уже прислал контакт в чат.`);
+        tg.showAlert(`💘 Взаимная симпатия с ${target.name}! Бот прислал контакт.`);
       }
     }
 
     function openProfile() { document.getElementById("profileScreen").classList.add("active"); }
+
     async function saveProfile() {
+      const photoUrl = document.getElementById("fPhotoUrl").value;
+      if (!photoUrl) {
+        tg.showAlert("Сначала загрузи фото");
+        return;
+      }
       await api("/api/profile", "POST", {
-        name: document.getElementById("fName").value,
+        name: document.getElementById("fName").value.trim(),
         age: parseInt(document.getElementById("fAge").value || "18"),
         city: document.getElementById("fCity").value.trim(),
+        faculty: document.getElementById("fFaculty").value,
         gender: document.getElementById("fGender").value,
         target_gender: document.getElementById("fTarget").value,
-        photo_url: document.getElementById("fPhoto").value,
-        bio: document.getElementById("fBio").value
+        photo_url: photoUrl,
+        bio: document.getElementById("fBio").value.trim()
       });
-      document.getElementById("profileScreen").classList.remove("active");
+      closeScreen("profileScreen");
       loadFeed();
     }
 
+    async function openLikes() {
+      document.getElementById("likesScreen").classList.add("active");
+      const box = document.getElementById("likesContent");
+      box.innerHTML = `<div class="empty">Загрузка...</div>`;
+      const data = await api("/api/likes");
+
+      const renderList = (items, mode) => {
+        if (!items || !items.length) {
+          return `<div class="like-meta" style="padding: 8px 0;">Пока пусто</div>`;
+        }
+        return items.map(it => {
+          const uname = mode === "received" ? it.from_username : it.to_username;
+          const displayName = mode === "received" ? it.from_name : it.to_name;
+          const handleText = uname ? `@${uname}` : "без @username";
+          const mutualBadge = it.is_mutual
+            ? `<span class="like-tag mutual">💘 Взаимно</span>`
+            : `<span class="like-tag">Лайк</span>`;
+          return `
+            <div class="like-item">
+              <div class="like-top">
+                <span class="like-user">${displayName || "Пользователь"} (${handleText})</span>
+                ${mutualBadge}
+              </div>
+              ${it.message ? `<div class="like-msg">💌 «${it.message}»</div>` : ""}
+              <div class="like-meta">${new Date(it.created_at).toLocaleString("ru-RU")}</div>
+            </div>
+          `;
+        }).join("");
+      };
+
+      box.innerHTML = `
+        <div class="section-title">Кто лайкнул тебя</div>
+        ${renderList(data.received, "received")}
+        <div class="section-title" style="margin-top: 16px;">Кого лайкнул ты</div>
+        ${renderList(data.sent, "sent")}
+      `;
+    }
+
     function openMessageModal() { if (cards.length) document.getElementById("msgScreen").classList.add("active"); }
-    function closeMessageModal() { document.getElementById("msgScreen").classList.remove("active"); }
+
     function sendLikeWithMessage() {
       const msg = document.getElementById("likeMsg").value;
       document.getElementById("likeMsg").value = "";
-      closeMessageModal();
+      closeScreen("msgScreen");
       swipe("like", msg);
     }
 
