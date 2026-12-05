@@ -368,14 +368,20 @@
         method,
         headers: {
           "Content-Type": "application/json",
-          "X-Init-Data": tg.initData
+          "X-Init-Data": tg.initData || ""
         }
       };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(path, opts);
-      const data = await res.json();
+      const text = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        data = { detail: text || `HTTP ${res.status}` };
+      }
       if (!res.ok) {
-        throw new Error(data.detail || "Ошибка запроса");
+        throw new Error(data.detail || `Ошибка запроса (код ${res.status})`);
       }
       return data;
     }
@@ -395,24 +401,45 @@
     }
 
     async function uploadPhoto(input) {
-      const file = input.files[0];
-      if (!file) return;
-
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload-photo", {
-        method: "POST",
-        headers: { "X-Init-Data": tg.initData },
-        body: formData
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        tg.showAlert(data.detail || "Ошибка загрузки фото");
+      const file = input.files && input.files[0];
+      if (!file) {
+        tg.showAlert("Файл не выбран");
         return;
       }
-      document.getElementById("fPhotoUrl").value = data.photo_url;
-      document.getElementById("photoPreview").innerHTML = `<img src="${data.photo_url}" alt="Превью" />`;
+
+      document.getElementById("photoPreview").innerHTML = "Загрузка фото...";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch("/api/upload-photo", {
+          method: "POST",
+          headers: {
+            "X-Init-Data": tg.initData || ""
+          },
+          body: formData
+        });
+
+        const text = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          throw new Error(text || `HTTP ${res.status}`);
+        }
+
+        if (!res.ok || !data.photo_url) {
+          throw new Error(data.detail || `Ошибка загрузки (код ${res.status})`);
+        }
+
+        document.getElementById("fPhotoUrl").value = data.photo_url;
+        document.getElementById("photoPreview").innerHTML = `<img src="${data.photo_url}" alt="Превью" />`;
+      } catch (err) {
+        document.getElementById("fPhotoUrl").value = "";
+        document.getElementById("photoPreview").innerHTML = "Ошибка загрузки фото";
+        tg.showAlert(err.message || "Не удалось загрузить фото");
+      }
     }
 
     function setFacultyFilter(faculty, el) {
@@ -512,11 +539,12 @@
     }
 
     async function saveProfile() {
-      const photoUrl = document.getElementById("fPhotoUrl").value;
+      const photoUrl = document.getElementById("fPhotoUrl").value.trim();
       if (!isAdminUser && !photoUrl) {
         tg.showAlert("Сначала загрузи фото");
         return;
       }
+
       const rawTargetId = document.getElementById("fTargetTgId").value.trim();
       const payload = {
         name: document.getElementById("fName").value,
