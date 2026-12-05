@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Знакомства</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f0f13;
+      --card: #1b1b22;
+      --accent: #ff3b6b;
+      --accent-2: #ff7b54;
+      --text: #ffffff;
+      --muted: #9a9aa8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 20px;
+    }
+    .logo {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    /* Карточка анкеты */
+    .deck {
+      flex: 1;
+      position: relative;
+      margin: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      max-height: 540px;
+      border-radius: 26px;
+      overflow: hidden;
+      background: var(--card);
+      box-shadow: 0 20px 45px rgba(0,0,0,0.55);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      touch-action: none;
+      user-select: none;
+    }
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .card-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.92) 12%, rgba(0,0,0,0.2) 55%, transparent 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 24px;
+    }
+    .card-title { font-size: 28px; font-weight: 800; }
+    .card-city { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .card-bio { margin-top: 10px; font-size: 15px; line-height: 1.4; color: #e5e5ec; }
+
+    /* Кнопки действий */
+    .actions {
+      padding: 18px 24px 28px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+    .circle-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .circle-btn:active { transform: scale(0.9); }
+    .btn-no { background: #23232c; color: #ff5b5b; }
+    .btn-msg { background: #23232c; color: #5bc0ff; width: 54px; height: 54px; align-self: center; font-size: 22px; }
+    .btn-yes { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 8px 24px rgba(255,59,107,0.4); }
+
+    /* Форма анкеты и модалки */
+    .screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      padding: 24px;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 20;
+    }
+    .screen.active { display: flex; }
+    input, textarea, select {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+    }
+    .primary-btn {
+      padding: 15px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 40px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">🔥 Spark</div>
+    <button class="btn-ghost" onclick="openProfile()">Моя анкета</button>
+  </header>
+
+  <div class="deck" id="deck">
+    <div class="empty">Загрузка анкет...</div>
+  </div>
+
+  <div class="actions" id="actions">
+    <button class="circle-btn btn-no" onclick="swipe('dislike')">✕</button>
+    <button class="circle-btn btn-msg" onclick="openMessageModal()">💌</button>
+    <button class="circle-btn btn-yes" onclick="swipe('like')">♥</button>
+  </div>
+
+  <!-- Экран заполнения анкеты -->
+  <div class="screen" id="profileScreen">
+    <h2>Твоя анкета</h2>
+    <input id="fName" placeholder="Имя" />
+    <input id="fAge" type="number" placeholder="Возраст" />
+    <input id="fCity" placeholder="Город (например: Минск)" />
+    <select id="fGender">
+      <option value="m">Я парень</option>
+      <option value="f">Я девушка</option>
+    </select>
+    <select id="fTarget">
+      <option value="f">Ищу девушек</option>
+      <option value="m">Ищу парней</option>
+      <option value="all">Ищу всех</option>
+    </select>
+    <input id="fPhoto" placeholder="Ссылка на фото (URL)" />
+    <textarea id="fBio" rows="3" placeholder="О себе: увлечения, музыка, кого ищешь..."></textarea>
+    <button class="primary-btn" onclick="saveProfile()">Сохранить и смотреть анкеты</button>
+  </div>
+
+  <!-- Экран отправки письма с лайком -->
+  <div class="screen" id="msgScreen">
+    <h2>Написать сообщение с лайком</h2>
+    <textarea id="likeMsg" rows="4" placeholder="Привет! Крутой вкус в музыке..."></textarea>
+    <button class="primary-btn" onclick="sendLikeWithMessage()">Отправить лайк 💌</button>
+    <button class="btn-ghost" onclick="closeMessageModal()">Отмена</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    let cards = [];
+
+    async function api(path, method = "GET", body = null) {
+      const opts = {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Init-Data": tg.initData
+        }
+      };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      return res.json();
+    }
+
+    async function loadFeed() {
+      const data = await api("/api/feed");
+      if (data.need_profile) {
+        openProfile();
+        return;
+      }
+      cards = data.cards;
+      renderCard();
+    }
+
+    function renderCard() {
+      const deck = document.getElementById("deck");
+      if (!cards.length) {
+        deck.innerHTML = `<div class="empty">Анкеты в твоём городе пока закончились 👀<br><br>Загляни чуть позже!</div>`;
+        return;
+      }
+      const c = cards[0];
+      deck.innerHTML = `
+        <div class="card" id="activeCard">
+          <img src="${c.photo_url || 'https://placehold.co/600x800/1b1b22/ffffff?text=No+Photo'}" />
+          <div class="card-overlay">
+            <div class="card-title">${c.name}, ${c.age}</div>
+            <div class="card-city">📍 ${c.city}</div>
+            <div class="card-bio">${c.bio || ''}</div>
+          </div>
+        </div>
+      `;
+      attachDrag(document.getElementById("activeCard"));
+    }
+
+    function attachDrag(el) {
+      let startX = 0, currentX = 0;
+      el.addEventListener("pointerdown", e => {
+        startX = e.clientX;
+        el.style.transition = "none";
+      });
+      el.addEventListener("pointermove", e => {
+        if (!startX) return;
+        currentX = e.clientX - startX;
+        el.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.05}deg)`;
+      });
+      el.addEventListener("pointerup", () => {
+        el.style.transition = "transform 0.25s ease";
+        if (currentX > 100) swipe("like");
+        else if (currentX < -100) swipe("dislike");
+        else el.style.transform = "";
+        startX = 0; currentX = 0;
+      });
+    }
+
+    async function swipe(action, message = "") {
+      if (!cards.length) return;
+      const target = cards.shift();
+      const cardEl = document.getElementById("activeCard");
+      if (cardEl) {
+        cardEl.style.transform = `translateX(${action === 'like' ? 400 : -400}px) rotate(${action === 'like' ? 20 : -20}deg)`;
+        cardEl.style.opacity = "0";
+      }
+      tg.HapticFeedback.impactOccurred(action === "like" ? "medium" : "light");
+
+      setTimeout(renderCard, 200);
+
+      const res = await api("/api/swipe", "POST", { to_id: target.tg_id, action, message });
+      if (res.match) {
+        tg.HapticFeedback.notificationOccurred("success");
+        tg.showAlert(`💘 Взаимная симпатия с ${target.name}! Бот уже прислал контакт в чат.`);
+      }
+    }
+
+    function openProfile() { document.getElementById("profileScreen").classList.add("active"); }
+    async function saveProfile() {
+      await api("/api/profile", "POST", {
+        name: document.getElementById("fName").value,
+        age: parseInt(document.getElementById("fAge").value || "18"),
+        city: document.getElementById("fCity").value.trim(),
+        gender: document.getElementById("fGender").value,
+        target_gender: document.getElementById("fTarget").value,
+        photo_url: document.getElementById("fPhoto").value,
+        bio: document.getElementById("fBio").value
+      });
+      document.getElementById("profileScreen").classList.remove("active");
+      loadFeed();
+    }
+
+    function openMessageModal() { if (cards.length) document.getElementById("msgScreen").classList.add("active"); }
+    function closeMessageModal() { document.getElementById("msgScreen").classList.remove("active"); }
+    function sendLikeWithMessage() {
+      const msg = document.getElementById("likeMsg").value;
+      document.getElementById("likeMsg").value = "";
+      closeMessageModal();
+      swipe("like", msg);
+    }
+
+    loadFeed();
+  </script>
+</body>
+</html>
